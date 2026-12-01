@@ -1,0 +1,12 @@
+# Local runs against a throwaway database. Creates the batch tables and seeds entries.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/settlement}
+    username: ${DB_USER:settlement}
+    password: ${DB_PASSWORD:settlement}
+  batch:
+    jdbc:
+      initialize-schema: always
+  sql:
+    init:
+      mode: always
