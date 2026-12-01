@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: ledger-settlement-batch
+  main:
+    banner-mode: off
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+  sql:
+    init:
+      mode: never
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+
+logging:
+  level:
+    ro.andrei: INFO
