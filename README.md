@@ -68,12 +68,21 @@ Pass a new date to settle a new window.
 Skipped entries stay `NEW` and are picked up by the next run for the same date, so a bad
 row does not disappear silently: it shows up in the log with its id.
 
+## Metrics
+
+The step publishes `settlement.entries{outcome=written}`, `settlement.entries{outcome=skipped}`
+and a `settlement.step.duration` timer through Micrometer, plus one log line per step with
+row throughput. With `spring-boot-starter-actuator` on the classpath the meters are also
+available on `/actuator/metrics` when the application runs as a web process.
+
 ## Layout
 
 ```
 src/main/java/ro/andrei/settlement/
   LedgerSettlementBatchApplication.java   run date parsing, restart lookup, exit status
   batch/SettlementProcessor.java          fee calculation, validation
+  metrics/SettlementMetrics.java          Micrometer counters and timer
+  metrics/SettlementThroughputListener.java  per-step counters and throughput log
   config/SettlementJobConfig.java         job, step, paged reader, idempotent writer
   domain/LedgerEntry.java                 JPA mapping of ledger_entry
 src/main/resources/

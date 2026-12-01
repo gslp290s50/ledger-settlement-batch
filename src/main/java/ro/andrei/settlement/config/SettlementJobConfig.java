@@ -8,7 +8,9 @@ import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.batch.core.Job;
+import org.springframework.batch.core.ItemWriteListener;
 import org.springframework.batch.core.SkipListener;
+import org.springframework.batch.core.StepExecutionListener;
 import org.springframework.batch.core.Step;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
@@ -26,6 +28,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import ro.andrei.settlement.batch.SettlementProcessor;
 import ro.andrei.settlement.batch.SettlementProcessor.Settlement;
 import ro.andrei.settlement.domain.LedgerEntry;
+import ro.andrei.settlement.metrics.SettlementMetrics;
+import ro.andrei.settlement.metrics.SettlementThroughputListener;
 
 /**
  * Wires the settlement job: paged read of NEW ledger entries, fee calculation, idempotent
@@ -71,7 +75,8 @@ public class SettlementJobConfig {
                     PlatformTransactionManager transactionManager,
                     ItemReader<LedgerEntry> ledgerReader,
                     SettlementProcessor settlementProcessor,
-                    ItemWriter<Settlement> settlementWriter) {
+                    ItemWriter<Settlement> settlementWriter,
+                    SettlementThroughputListener throughputListener) {
         return new StepBuilder("settleStep", jobRepository)
                 .<LedgerEntry, Settlement>chunk(CHUNK_SIZE, transactionManager)
                 .reader(ledgerReader)
@@ -81,6 +86,8 @@ public class SettlementJobConfig {
                 .skip(IllegalArgumentException.class)
                 .skipLimit(SKIP_LIMIT)
                 .listener(skipLogger())
+                .listener((StepExecutionListener) throughputListener)
+                .listener((ItemWriteListener<Settlement>) throughputListener)
                 .startLimit(START_LIMIT)
                 .build();
     }
@@ -128,6 +135,11 @@ public class SettlementJobConfig {
             jdbc.batchUpdate(BOOK_ENTRY, items, items.size(),
                     (ps, settlement) -> ps.setLong(1, settlement.entryId()));
         };
+    }
+
+    @Bean
+    SettlementThroughputListener throughputListener(SettlementMetrics metrics) {
+        return new SettlementThroughputListener(metrics);
     }
 
     private SkipListener<LedgerEntry, Settlement> skipLogger() {
