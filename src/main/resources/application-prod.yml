@@ -1,0 +1,15 @@
+# Shared environments: schema comes from the migration pipeline, batch metadata table
+# is expected to exist already. All connection settings are injected.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+  batch:
+    jdbc:
+      initialize-schema: never
+  sql:
+    init:
+      mode: never
